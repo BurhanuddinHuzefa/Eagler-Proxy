@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eaglercraft Server Proxy Portal</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0a0e1a;
+      color: #e2e8f0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .card {
+      background: #111827;
+      border: 1px solid #1e3a5f;
+      border-radius: 16px;
+      padding: 2.5rem 3rem;
+      max-width: 560px;
+      width: 100%;
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.08);
+      text-align: center;
+    }
+
+    .logo {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      color: #64748b;
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #0d1424;
+      border: 1px solid #1e3a5f;
+      border-radius: 10px;
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1rem;
+      text-align: left;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+      animation: pulse 2s infinite;
+    }
+
+    .dot.checking { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+    .dot.offline  { background: #ef4444; box-shadow: 0 0 6px #ef4444; animation: none; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    .status-label { font-size: 0.85rem; color: #94a3b8; flex: 1; }
+    .status-value { font-size: 0.85rem; font-weight: 600; color: #e2e8f0; }
+
+    .ws-box {
+      background: #0d1424;
+      border: 1px solid #1e3a5f;
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      margin-top: 1.5rem;
+      text-align: left;
+    }
+
+    .ws-box label {
+      display: block;
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .ws-url {
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      margin-top: 0.75rem;
+      background: #1e3a5f;
+      border: 1px solid #2563eb;
+      color: #93c5fd;
+      border-radius: 7px;
+      padding: 0.45rem 1rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s;
+      width: 100%;
+    }
+
+    .copy-btn:hover { background: #2563eb; color: #fff; }
+
+    .footer {
+      margin-top: 2rem;
+      font-size: 0.75rem;
+      color: #334155;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">⛏️</div>
+    <h1>Eaglercraft Server Proxy Portal</h1>
+    <p class="subtitle">WebSocket → Minecraft bridge — connect with any Eaglercraft 1.8.8 client</p>
+
+    <div class="status-row">
+      <span class="dot checking" id="proxy-dot"></span>
+      <span class="status-label">Proxy status</span>
+      <span class="status-value" id="proxy-status">Checking…</span>
+    </div>
+
+    <div class="status-row">
+      <span class="dot" style="background:#6366f1;box-shadow:0 0 6px #6366f1;animation:none"></span>
+      <span class="status-label">Backend target</span>
+      <span class="status-value">Burhan52__.aternos.me:33431</span>
+    </div>
+
+    <div class="ws-box">
+      <label>Eaglercraft WebSocket address</label>
+      <div class="ws-url" id="ws-url">wss://<span id="ws-host">loading…</span>/MC/</div>
+      <button class="copy-btn" onclick="copyWs()">Copy address</button>
+    </div>
+
+    <p class="footer">Paste the address above into your Eaglercraft client's server field</p>
+  </div>
+
+  <script>
+    const host = location.host;
+    document.getElementById('ws-host').textContent = host;
+
+    function copyWs() {
+      const url = 'wss://' + host + '/MC/';
+      navigator.clipboard.writeText(url).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy address', 1800);
+      });
+    }
+
+    async function checkProxy() {
+      const dot = document.getElementById('proxy-dot');
+      const label = document.getElementById('proxy-status');
+      try {
+        const res = await fetch('/api/healthz');
+        if (res.ok) {
+          dot.className = 'dot';
+          label.textContent = 'Online';
+        } else {
+          throw new Error('non-ok');
+        }
+      } catch {
+        dot.className = 'dot offline';
+        label.textContent = 'Unreachable';
+      }
+    }
+
+    checkProxy();
+    setInterval(checkProxy, 15000);
+  </script>
+</body>
+</html>
